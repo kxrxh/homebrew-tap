@@ -1,6 +1,6 @@
 cask "mnevo" do
-  version "0.3.2"
-  sha256 "54f756d7558dc3f1e56ca10b9db10d505ee537fded75aca65309408a6ba6a2f6"
+  version "0.3.4"
+  sha256 "00a776941543984067f27f6583820eba2e701ec859e80ad008c6ab7ff104fde5"
 
   url "https://github.com/kxrxh/mnevo/releases/download/v#{version}/Mnevo-#{version}-arm64-local.dmg"
   name "Mnevo"
