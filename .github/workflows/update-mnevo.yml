@@ -1,0 +1,58 @@
+name: Update Mnevo cask
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/update-mnevo.yml
+      - .github/scripts/update_mnevo.py
+      - .github/scripts/test_update_mnevo.py
+
+permissions: {}
+
+concurrency:
+  group: update-mnevo-cask
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash -euo pipefail {0}
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: Test release updates
+        run: python3 -B -m unittest discover -s .github/scripts -p 'test_*.py'
+
+      - name: Check latest Mnevo release
+        id: update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/kxrxh/mnevo/releases/latest | python3 .github/scripts/update_mnevo.py
+          ruby -c Casks/mnevo.rb
+          if ! git diff --quiet -- Casks/mnevo.rb; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configure git
+        if: steps.update.outputs.changed == 'true'
+        uses: Homebrew/actions/git-user-config@4790763c0a3ba4036f72634dc079c4a7dfcd4878 # 2026.10.19.1
+
+      - name: Push updated cask
+        if: steps.update.outputs.changed == 'true'
+        run: |
+          git add -- Casks/mnevo.rb
+          git commit -m "Update Mnevo cask from latest release"
+          git push origin HEAD:main
