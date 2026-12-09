@@ -15,9 +15,10 @@ defaults:
 
 jobs:
   test-bot:
+    timeout-minutes: 30
     strategy:
       matrix:
-        os: [ macos-26-intel ]
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["macos-26-intel","ubuntu-latest"]' || '["ubuntu-latest"]') }}
         include:
           - os: ubuntu-latest
             container:
@@ -49,6 +50,9 @@ jobs:
       - run: brew test-bot --only-setup
 
       - run: brew test-bot --only-tap-syntax
+        if: matrix.os == 'ubuntu-latest'
+        env:
+          HOMEBREW_SIMULATE_MACOS_ON_LINUX: 1
       - run: brew test-bot --only-formulae
         if: github.event_name == 'pull_request'
 
